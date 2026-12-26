@@ -1867,5 +1867,139 @@ document.getElementById('printBtn').addEventListener('click', ()=>{
   }
 })();
 </script>
+<style>
+:root{--u-bg:#e6eaf0;--u-panel:#fff;--u-ink:#17202e;--u-mute:#5b687a;--u-line:#d5dce6;--u-field:#f4f6f9;--u-blue:#2451e6}
+:root[data-ui=dark]{--u-bg:#11151c;--u-panel:#1a202a;--u-ink:#eef1f6;--u-mute:#9aa6b8;--u-line:#2d3645;--u-field:#222a36;--u-blue:#5b7fff;color-scheme:dark}
+:root{--teal:var(--u-blue)}
+body{background:var(--u-bg);color:var(--u-ink)}
+.panel{background:var(--u-panel);border-color:var(--u-line);padding:16px 18px 40px}
+.panel-head{border:0;margin:0;padding-bottom:12px}
+.logo-dot{background:var(--u-blue);box-shadow:none}
+.tabs{display:flex;gap:4px;position:sticky;top:-16px;z-index:5;background:var(--u-panel);padding:8px 0;margin-bottom:14px;border-bottom:1px solid var(--u-line)}
+.tabs button{flex:1;border:0;background:none;color:var(--u-mute);font:600 13px system-ui;padding:9px 0;border-radius:8px;cursor:pointer}
+.tabs [aria-selected=true]{background:var(--u-ink);color:var(--u-panel)}
+.group[hidden]{display:none}
+.group>h2{text-transform:none;letter-spacing:0;font-size:14px;color:var(--u-ink)}
+.field>span,.color span,.hint,.status,.check,.thumb>span,.thumb.active>span,.flip-hint{color:var(--u-mute);letter-spacing:0;text-transform:none}
+input[type=text],input[type=email],select{color:var(--u-ink);background-color:var(--u-field);border-color:var(--u-line)}
+input[type=text]:focus,input[type=email]:focus,select:focus{background-color:var(--u-panel);border-color:var(--u-blue)}
+select option{background:var(--u-panel);color:var(--u-ink)}
+.check input{border-color:var(--u-mute)}
+input[type=range]{background:var(--u-line)}
+.color input[type=color],.ct-row{border-color:var(--u-line)}
+.btn,.btn-ghost,.btn-file,.ct-del{color:var(--u-ink);background:var(--u-field);border-color:var(--u-line)}
+.btn:hover,.btn-ghost:hover,.btn-file:hover{background:var(--u-line)}
+.btn.primary,.btn.primary:hover{background:var(--u-blue);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--u-blue);outline-offset:2px}
+.thumb:hover,.thumb.active{background:var(--u-field)}
+.stage{background:radial-gradient(circle,var(--u-line) 1px,transparent 1.5px) 0 0/22px 22px;height:100vh;position:sticky;top:0;overflow:auto;justify-content:safe center}
+.stage::before{display:none}
+.stage-card{padding:22px;width:min(100%,600px);flex:none;--m:linear-gradient(var(--u-mute),var(--u-mute));background:var(--m) 22px 0/1px 14px,var(--m) calc(100% - 22px) 0/1px 14px,var(--m) 22px 100%/1px 14px,var(--m) calc(100% - 22px) 100%/1px 14px,var(--m) 0 22px/14px 1px,var(--m) 100% 22px/14px 1px,var(--m) 0 calc(100% - 22px)/14px 1px,var(--m) 100% calc(100% - 22px)/14px 1px;background-repeat:no-repeat}
+.peek{display:none}.both .peek{display:block;cursor:default}.both .peek .face{transform:none}
+.actions{background:var(--u-panel);border:1px solid var(--u-line);border-radius:14px;padding:8px;flex:none}
+dialog{width:min(92vw,460px);margin-top:12vh;padding:10px;border:1px solid var(--u-line);border-radius:14px;background:var(--u-panel);color:var(--u-ink)}
+dialog::backdrop{background:#0007}
+#cmdList{max-height:45vh;overflow:auto;margin-top:8px}
+#cmdList button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:14px system-ui;padding:10px;border-radius:8px;cursor:pointer}
+#cmdList button:first-child,#cmdList button:hover,#cmdList button:focus{background:var(--u-field)}
+@media(max-width:940px){
+ .stage{order:-1;height:auto;position:static;padding:16px 12px;gap:12px}
+ .panel{height:auto}.tabs{top:0}.flip-hint{display:none}
+ input[type=text],input[type=email],select{font-size:16px}
+}
+.panel-head p{color:var(--u-mute)}
+@media(min-width:941px){.both .stage-card{width:min(100%,600px,max(360px,calc((100vh - 230px)*.8)))}}
+@media print{dialog{display:none}}
+</style>
+<dialog id="cmd" aria-label="Quick search"><input type="text" id="cmdIn" placeholder="Search actions, fields, presets"><div id="cmdList"></div></dialog>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], root=document.documentElement;
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+const btn=(label,fn,parent,before)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=fn;parent.insertBefore(b,before||null);return b};
+
+/* Tabs */
+const TABS={Design:['Presets','Appearance'],Details:['Content','Logo','Show / Hide'],Text:['Typography','Custom Text'],Files:['Project']};
+const bar=document.createElement('nav');bar.className='tabs';bar.setAttribute('role','tablist');
+$('.panel-head').after(bar);
+const groups=$$('.panel .group').map(el=>({el,name:el.querySelector('h2').textContent.trim()}));
+function tab(t){
+  groups.forEach(g=>g.el.hidden=!TABS[t].includes(g.name));
+  [...bar.children].forEach(b=>b.setAttribute('aria-selected',b.textContent===t));
+  store('cardstudio:tab',t);
+}
+Object.keys(TABS).forEach(t=>{const b=btn(t,()=>tab(t),bar);b.className='';b.setAttribute('role','tab')});
+tab(TABS[store('cardstudio:tab')]?store('cardstudio:tab'):'Details');
+
+/* Theme */
+const theme=t=>{root.dataset.ui=t;store('cardstudio:ui',t)};
+theme(store('cardstudio:ui')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+
+/* Undo / redo */
+let past=[],future=[],last=JSON.stringify(state),timer,ready=false;
+const acts=$('.actions');
+const undoB=btn('Undo',()=>step(past,future),acts,acts.firstChild);
+const redoB=btn('Redo',()=>step(future,past),acts,undoB.nextSibling);
+const sync=()=>{undoB.disabled=!past.length;redoB.disabled=!future.length};
+function record(){
+  clearTimeout(timer);if(!ready)return;
+  const now=JSON.stringify(state);
+  if(now!==last){past.push(last);if(past.length>40)past.shift();future=[];last=now;sync()}
+}
+function step(from,to){
+  record();if(!from.length)return;
+  to.push(last);last=from.pop();
+  applyState(JSON.parse(last));refreshAll();scheduleSave();sync();
+}
+['input','change','click'].forEach(e=>document.addEventListener(e,()=>{clearTimeout(timer);timer=setTimeout(record,400)}));
+setTimeout(()=>{last=JSON.stringify(state);ready=true},800);sync();
+
+/* Both sides */
+const card=$('#card'),peek=document.createElement('div');
+$('.stage-card').appendChild(peek);
+function mirror(){
+  peek.className=card.className.replace('flipped','')+' peek';
+  peek.style.cssText=card.style.cssText+';margin-top:14px';
+  peek.replaceChildren(card.querySelector('.face.back').cloneNode(true));
+}
+new MutationObserver(mirror).observe(card,{subtree:true,childList:true,attributes:true,characterData:true});
+mirror();
+function both(on){document.body.classList.toggle('both',on);card.classList.remove('flipped');store('cardstudio:both',on?'1':'')}
+btn('Both sides',()=>both(!document.body.classList.contains('both')),acts,$('#flipBtn'));
+both(!!store('cardstudio:both'));
+
+/* Quick search */
+const dlg=$('#cmd'),q=$('#cmdIn'),list=$('#cmdList');
+function commands(){
+  const out=$$('.actions button:not(:disabled)').map(b=>[b.textContent.trim(),()=>b.click()]);
+  out.push(['Switch light or dark theme',()=>theme(root.dataset.ui==='dark'?'light':'dark')],
+    ['Export project (JSON)',()=>$('#exportJson').click()],
+    ['Import project (JSON)',()=>$('#importJson').click()],
+    ['Upload logo',()=>$('#logoInput').click()]);
+  $$('input[data-bind]:not([type=range])').forEach(i=>out.push(['Edit '+i.closest('label').querySelector('span').textContent,()=>{tab('Details');i.focus();i.select()}]));
+  $$('#thumbs .thumb').forEach(t=>out.push(['Preset: '+t.textContent.trim(),()=>t.click()]));
+  return out;
+}
+function draw(){
+  list.replaceChildren();
+  commands().filter(c=>c[0].toLowerCase().includes(q.value.toLowerCase())).forEach(([name,fn])=>btn(name,()=>{dlg.close();fn()},list).className='');
+}
+function open(){q.value='';draw();dlg.showModal();q.focus()}
+q.oninput=draw;
+q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();list.firstChild?.click()}};
+dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+btn('Search (Ctrl+K)',open,acts,acts.firstChild);
+btn('Theme',()=>theme(root.dataset.ui==='dark'?'light':'dark'),acts);
+
+/* Shortcuts */
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  const run={k:open,s:saveNow,p:()=>$('#printBtn').click(),z:()=>e.shiftKey?redoB.click():undoB.click(),y:()=>redoB.click()}[k];
+  if(mod&&run){e.preventDefault();if(!dlg.open)run()}
+  else if(!mod&&k==='f'&&!dlg.open&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))$('#flipBtn').click();
+});
+})();
+</script>
 </body>
 </html>

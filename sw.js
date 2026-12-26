@@ -1,4 +1,4 @@
-const CACHE_NAME = "visiting-card-editor-v1";
+const CACHE_NAME = "visiting-card-editor-v2";
 
 const ASSETS = [
   "./",
