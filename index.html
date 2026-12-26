@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visiting Card Studio</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --teal:#0F766E;
+  --navy:#10243A;
+  --white:#F8FAFC;
+
+  --app-bg:#0B1A2B;
+  --panel-bg:#10243A;
+  --line:rgba(248,250,252,.12);
+  --muted:rgba(248,250,252,.55);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--app-bg);
+  color:var(--white);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ============================================================
+   APP SHELL
+   ============================================================ */
+.app{
+  display:grid;
+  grid-template-columns:360px 1fr;
+  min-height:100vh;
+}
+@media (max-width:940px){
+  .app{grid-template-columns:1fr}
+}
+
+/* ---------- Panel ---------- */
+.panel{
+  background:var(--panel-bg);
+  border-right:1px solid var(--line);
+  padding:22px 20px 60px;
+  overflow-y:auto;
+  height:100vh;
+  position:sticky;
+  top:0;
+}
+@media (max-width:940px){
+  .panel{height:auto;position:static;border-right:none;border-bottom:1px solid var(--line)}
+}
+
+.panel-head{
+  display:flex;align-items:center;gap:12px;
+  padding-bottom:18px;margin-bottom:22px;
+  border-bottom:1px solid var(--line);
+}
+.logo-dot{
+  width:38px;height:38px;border-radius:11px;flex:none;
+  background:linear-gradient(140deg,var(--teal),#14b8a6);
+  box-shadow:0 0 0 4px rgba(15,118,110,.18);
+  position:relative;
+}
+.logo-dot::after{
+  content:"";position:absolute;inset:11px;border-radius:4px;
+  background:var(--white);opacity:.92;
+}
+.panel-head h1{font-size:15px;margin:0;letter-spacing:.02em}
+.panel-head p{font-size:11.5px;margin:3px 0 0;color:var(--muted)}
+
+.group{margin-bottom:26px}
+.group > h2{
+  font-size:11px;text-transform:uppercase;letter-spacing:.13em;
+  color:rgba(248,250,252,.42);margin:0 0 12px;font-weight:600;
+}
+
+/* ---------- Fields ---------- */
+.field{display:block;margin-bottom:10px}
+.field > span{
+  display:block;font-size:11px;color:rgba(248,250,252,.5);
+  margin-bottom:5px;letter-spacing:.03em;
+}
+.field > span b{color:var(--teal);font-weight:600}
+
+input[type=text],input[type=email],select{
+  width:100%;padding:9px 11px;font-size:13px;font-family:inherit;
+  color:var(--white);background:rgba(248,250,252,.06);
+  border:1px solid var(--line);border-radius:9px;outline:none;
+  transition:border-color .15s, background .15s;
+}
+input[type=text]:focus,input[type=email]:focus,select:focus{
+  border-color:var(--teal);background:rgba(15,118,110,.12);
+}
+select{appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20' fill='none' stroke='%23F8FAFC' stroke-width='2' stroke-linecap='round'><path d='m5 8 5 5 5-5'/></svg>");
+  background-repeat:no-repeat;background-position:right 11px center;
+  padding-right:32px;
+}
+select option{background:var(--navy);color:var(--white)}
+
+input[type=range]{
+  width:100%;height:4px;appearance:none;border-radius:99px;
+  background:rgba(248,250,252,.16);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  appearance:none;width:16px;height:16px;border-radius:50%;
+  background:var(--teal);border:2px solid var(--white);cursor:pointer;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;border:2px solid var(--white);
+  background:var(--teal);cursor:pointer;
+}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+
+.font-control{display:flex;flex-direction:column;gap:5px;min-width:0}
+.font-custom{font-size:12px;padding:7px 9px}
+.font-custom[hidden]{display:none}
+
+/* ---------- Custom text rows ---------- */
+.ct-row{
+  display:flex;flex-direction:column;gap:7px;
+  padding:9px;border:1px solid var(--line);border-radius:9px;
+  margin-bottom:8px;background:rgba(248,250,252,.03);
+}
+.ct-controls{display:flex;gap:6px;align-items:flex-start}
+.ct-controls .font-control{flex:1}
+.ct-controls > select{width:82px;flex:none}
+.ct-del{
+  width:34px;height:34px;flex:none;border-radius:8px;
+  border:1px solid var(--line);background:rgba(248,250,252,.06);
+  color:var(--white);cursor:pointer;font-size:17px;line-height:1;
+  display:grid;place-items:center;padding:0;
+}
+.ct-del:hover{background:rgba(239,68,68,.22);border-color:rgba(239,68,68,.45)}
+
+/* ---------- Checkboxes ---------- */
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.check{
+  display:flex;align-items:center;gap:8px;font-size:12.5px;
+  color:rgba(248,250,252,.8);cursor:pointer;user-select:none;
+}
+.check input{
+  appearance:none;width:16px;height:16px;flex:none;
+  border:1.5px solid rgba(248,250,252,.28);border-radius:5px;
+  background:transparent;cursor:pointer;position:relative;transition:.15s;
+}
+.check input:checked{background:var(--teal);border-color:var(--teal)}
+.check input:checked::after{
+  content:"";position:absolute;left:4.5px;top:1.5px;
+  width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+
+/* ---------- Color pickers ---------- */
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.color{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.color input[type=color]{
+  appearance:none;width:100%;height:44px;border:1px solid var(--line);
+  border-radius:10px;background:none;cursor:pointer;padding:3px;
+}
+.color input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.color input[type=color]::-webkit-color-swatch{border:none;border-radius:7px}
+.color input[type=color]::-moz-color-swatch{border:none;border-radius:7px}
+.color span{font-size:10.5px;color:rgba(248,250,252,.5);letter-spacing:.03em}
+
+/* ---------- Buttons ---------- */
+.btn-file,.btn-ghost,.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 14px;font-size:12.5px;font-family:inherit;font-weight:600;
+  border-radius:9px;cursor:pointer;border:1px solid var(--line);
+  background:rgba(248,250,252,.06);color:var(--white);
+  transition:.15s;letter-spacing:.01em;white-space:nowrap;
+}
+.btn-file:hover,.btn-ghost:hover,.btn:hover{background:rgba(248,250,252,.13)}
+.btn.primary{background:var(--teal);border-color:var(--teal)}
+.btn.primary:hover{background:#0d8a80}
+.btn-ghost.sm{padding:7px 10px;font-size:11.5px}
+
+.row{display:flex;gap:8px;align-items:center}
+.hint{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.status{
+  font-size:11px;color:var(--muted);margin:0 0 12px;
+  line-height:1.5;min-height:1em;
+}
+.status.err{color:#fca5a5}
+.status.ok{color:#5eead4}
+
+/* ---------- Preset thumbs ---------- */
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumb{
+  background:transparent;border:1px solid transparent;border-radius:11px;
+  padding:5px;cursor:pointer;font-family:inherit;transition:.15s;
+}
+.thumb:hover{background:rgba(248,250,252,.06)}
+.thumb.active{border-color:var(--teal);background:rgba(15,118,110,.16)}
+.thumb-card{
+  position:relative;width:100%;aspect-ratio:1.6;
+  border-radius:5px;overflow:hidden;container-type:inline-size;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+  background:var(--bg);
+}
+.thumb > span{
+  display:block;font-size:10.5px;color:rgba(248,250,252,.62);
+  margin-top:7px;text-align:center;letter-spacing:.04em;
+}
+.thumb.active > span{color:var(--white)}
+
+.thumb-card .deco{z-index:0}
+.thumb-card::after{z-index:0}
+
+.t-mark{
+  position:absolute;left:10cqw;top:13cqw;z-index:1;
+  width:14cqw;height:14cqw;border-radius:3.5cqw;
+  background:var(--accent);
+}
+.t-lines{
+  position:absolute;left:10cqw;bottom:15cqw;z-index:1;
+  display:flex;flex-direction:column;gap:3.5cqw;
+}
+.t-lines i{display:block;height:2.6cqw;border-radius:99px;background:var(--text)}
+.t-lines i:first-child{width:38cqw;opacity:.9}
+.t-lines i:last-child{width:25cqw;opacity:.4}
+
+.thumb-card.layout-center .t-mark{left:50%;top:16cqw;transform:translateX(-50%)}
+.thumb-card.layout-center .t-lines{left:50%;bottom:16cqw;transform:translateX(-50%);align-items:center}
+.thumb-card.layout-center .t-lines i:first-child{width:36cqw}
+.thumb-card.layout-center .t-lines i:last-child{width:24cqw}
+
+.thumb-card.layout-split::after{
+  content:"";position:absolute;right:0;top:0;bottom:0;
+  width:30cqw;background:var(--accent);
+}
+.thumb-card.layout-split .t-mark{
+  left:auto;right:8cqw;top:50%;transform:translateY(-50%);
+  background:var(--bg);
+}
+.thumb-card.layout-split .t-lines{right:auto;left:10cqw;bottom:15cqw}
+
+/* ============================================================
+   STAGE
+   ============================================================ */
+.stage{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 28px;gap:26px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(15,118,110,.20), transparent 55%),
+    radial-gradient(circle at 85% 90%, rgba(15,118,110,.10), transparent 45%);
+}
+.stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(248,250,252,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(248,250,252,.035) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(circle at 50% 45%, #000 20%, transparent 78%);
+}
+
+.stage-card{
+  width:min(100%,560px);
+  container-type:inline-size;
+  position:relative;z-index:1;
+}
+
+.card{
+  position:relative;width:100%;aspect-ratio:1.6;
+  perspective:1600px;
+  cursor:pointer;
+}
+.card-inner{
+  position:absolute;inset:0;
+  transform-style:preserve-3d;
+  transition:transform .75s cubic-bezier(.4,.2,.2,1);
+}
+.card.flipped .card-inner{transform:rotateY(180deg)}
+
+.face{
+  position:absolute;inset:0;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  border-radius:var(--radius);
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-contact);
+  box-shadow:0 26px 60px -22px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.05);
+}
+.face.back{transform:rotateY(180deg)}
+
+/* ---------- Decorations ---------- */
+.deco{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+
+.deco.corner::after{
+  content:"";position:absolute;width:40cqw;height:40cqw;
+  right:-13cqw;bottom:-17cqw;border-radius:50%;
+  background:var(--accent);opacity:.17;
+}
+.deco.bar::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;
+  width:1.5cqw;background:var(--accent);
+}
+.deco.rings::before,.deco.rings::after{
+  content:"";position:absolute;border-radius:50%;
+  border:1.1cqw solid var(--accent);opacity:.15;
+}
+.deco.rings::after{width:48cqw;height:48cqw;right:-16cqw;top:-16cqw}
+.deco.rings::before{width:30cqw;height:30cqw;right:-6cqw;top:-4cqw;opacity:.1}
+.deco.grid{
+  background-image:radial-gradient(circle, var(--accent) .38cqw, transparent .4cqw);
+  background-size:3.4cqw 3.4cqw;opacity:.16;
+}
+.deco.glow::after{
+  content:"";position:absolute;inset:-25%;
+  background:radial-gradient(circle at 76% 10%, var(--accent) 0%, transparent 55%);
+  opacity:.42;
+}
+.deco.split::after{
+  content:"";position:absolute;right:0;top:0;bottom:0;
+  width:30cqw;background:var(--accent);
+}
+.deco.gradient{
+  background:linear-gradient(135deg, var(--accent) -14%, var(--bg) 46%);
+}
+
+/* ---------- Card content ---------- */
+.inner{
+  position:relative;z-index:1;height:100%;
+  padding:7cqw;
+  display:flex;flex-direction:column;justify-content:space-between;
+  gap:2.5cqw;
+}
+
+.head{display:flex;align-items:center;gap:3cqw}
+
+.mark{
+  width:12cqw;height:12cqw;flex:none;overflow:hidden;
+  border-radius:calc(var(--radius) * .72);
+  background:var(--accent);color:var(--on-accent);
+  display:grid;place-items:center;
+  font-size:4.4cqw;font-weight:700;letter-spacing:.02em;
+  font-family:var(--font-mark);
+}
+.mark img{width:100%;height:100%;object-fit:cover;display:block}
+
+.company{
+  font-size:3.2cqw;font-weight:600;
+  letter-spacing:.11em;text-transform:uppercase;opacity:.9;
+  font-family:var(--font-company);
+}
+
+.identity{display:flex;flex-direction:column}
+.name{
+  font-size:6.4cqw;font-weight:700;line-height:1.06;
+  letter-spacing:-.012em;
+  font-family:var(--font-name);
+}
+.role{
+  font-size:3.2cqw;margin-top:1.3cqw;opacity:.68;letter-spacing:.02em;
+  font-family:var(--font-role);
+}
+
+.foot{display:flex;flex-direction:column}
+.rule{
+  width:9cqw;height:.55cqw;border-radius:99px;
+  background:var(--accent);margin-bottom:3cqw;
+}
+.contact{
+  list-style:none;margin:0;padding:0;
+  display:flex;flex-wrap:wrap;gap:1.5cqw 3.6cqw;
+  font-size:2.75cqw;
+  font-family:var(--font-contact);
+}
+.contact li{
+  display:flex;align-items:center;gap:1.2cqw;
+  opacity:.82;line-height:1.3;
+}
+.contact svg{width:3cqw;height:3cqw;flex:none;opacity:.85}
+.no-icons .contact svg{display:none}
+
+/* ---------- Custom text on card ---------- */
+.custom-block{display:flex;flex-direction:column;gap:1.4cqw}
+.custom-block:empty{display:none}
+.ctext{
+  font-size:2.85cqw;line-height:1.4;opacity:.78;letter-spacing:.01em;
+}
+.back-inner .custom-block{
+  margin-top:2cqw;align-items:center;max-width:60cqw;
+}
+
+/* ---------- Layout: centered ---------- */
+.layout-center .inner{align-items:center;text-align:center}
+.layout-center .head{flex-direction:column;gap:2.2cqw}
+.layout-center .rule{margin-inline:auto}
+.layout-center .contact{justify-content:center}
+
+/* ---------- Layout: split ---------- */
+.layout-split .inner{padding-right:37cqw}
+.layout-split .head{
+  position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:30cqw;flex-direction:column;align-items:center;gap:2.2cqw;
+  text-align:center;
+}
+.layout-split .head .company{
+  font-size:2.7cqw;color:var(--on-accent);opacity:1;
+}
+.layout-split .mark{background:var(--bg);color:var(--accent)}
+
+/* ---------- Back face ---------- */
+.back-inner{
+  align-items:center;justify-content:center;text-align:center;gap:0;
+  padding:8cqw;
+}
+.back-inner .mark{
+  width:15cqw;height:15cqw;font-size:5.4cqw;margin-bottom:3.6cqw;
+}
+.back-inner .company{
+  font-size:4.4cqw;letter-spacing:.16em;margin-bottom:1.6cqw;
+}
+.tagline{
+  font-size:2.9cqw;opacity:.62;letter-spacing:.05em;
+  max-width:60cqw;line-height:1.5;
+  font-family:var(--font-tagline);
+}
+.back-url{
+  margin-top:3.4cqw;font-size:2.7cqw;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--accent);font-weight:600;
+  font-family:var(--font-url);
+}
+
+/* ---------- Stage actions ---------- */
+.actions{
+  display:flex;flex-wrap:wrap;gap:9px;justify-content:center;
+  position:relative;z-index:1;
+}
+.flip-hint{
+  font-size:11.5px;color:var(--muted);letter-spacing:.05em;
+  text-transform:uppercase;position:relative;z-index:1;
+}
+
+/* ============================================================
+   PRINT
+   ============================================================ */
+#printArea{display:none}
+
+@media print{
+  html,body{background:#fff !important;height:auto}
+  .app{display:none !important}
+  #printArea{
+    display:flex !important;flex-wrap:wrap;gap:8mm;padding:8mm;
+  }
+  .print-card{
+    position:relative;width:85mm;aspect-ratio:1.6;
+    container-type:inline-size;
+  }
+  .print-card .face{
+    position:absolute;inset:0;transform:none !important;
+    backface-visibility:visible;box-shadow:none;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ==================== CONTROL PANEL ==================== -->
+  <aside class="panel">
+    <header class="panel-head">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>Card Studio</h1>
+        <p>Customize your visiting card</p>
+      </div>
+    </header>
+
+    <section class="group">
+      <h2>Presets</h2>
+      <div class="thumbs" id="thumbs"></div>
+    </section>
+
+    <section class="group">
+      <h2>Content</h2>
+      <div class="grid2">
+        <label class="field"><span>Full name</span>
+          <input type="text" data-bind="name" value="Adnan Rahman"></label>
+        <label class="field"><span>Role</span>
+          <input type="text" data-bind="role" value="Creative Director"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>Company</span>
+          <input type="text" data-bind="company" value="Acme Studio"></label>
+        <label class="field"><span>Initials</span>
+          <input type="text" data-bind="initials" value="AR" maxlength="3"></label>
+      </div>
+      <label class="field"><span>Tagline (back)</span>
+        <input type="text" data-bind="tagline" value="Design that ships."></label>
+      <label class="field"><span>Email</span>
+        <input type="email" data-bind="email" value="adnan@acme.studio"></label>
+      <label class="field"><span>Phone</span>
+        <input type="text" data-bind="phone" value="+880 1712 345 678"></label>
+      <label class="field"><span>Website</span>
+        <input type="text" data-bind="website" value="acme.studio"></label>
+      <label class="field"><span>Address</span>
+        <input type="text" data-bind="address" value="Level 4, Banani, Dhaka"></label>
+    </section>
+
+    <section class="group">
+      <h2>Logo</h2>
+      <div class="row">
+        <label class="btn-file">Upload image
+          <input type="file" accept="image/*" id="logoInput" hidden>
+        </label>
+        <button class="btn-ghost" id="logoClear" type="button">Remove</button>
+      </div>
+      <p class="hint">Leave empty to use the initials badge.</p>
+    </section>
+
+    <!-- ==================== TYPOGRAPHY ==================== -->
+    <section class="group">
+      <h2>Typography</h2>
+      <p class="hint" style="margin:0 0 12px">
+        Every text block has its own font. Load installed fonts, upload a font
+        file, or type any family name.
+      </p>
+
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn-ghost sm" id="loadFonts" type="button" style="flex:1">
+          Load installed
+        </button>
+        <label class="btn-file sm" style="flex:1">
+          Upload
+          <input type="file" accept=".ttf,.otf,.woff,.woff2,font/*" id="fontFile" hidden>
+        </label>
+        <button class="btn-ghost sm" id="clearUploads" type="button" title="Remove uploaded fonts">
+          Clear
+        </button>
+      </div>
+
+      <input type="text" id="fontFilter" placeholder="Filter font list…"
+             style="margin-bottom:10px">
+
+      <p class="status" id="fontStatus">
+        Bundled fonts are always available. Load installed fonts, upload a file,
+        or choose “Custom font family…”.
+      </p>
+
+      <div class="type-grid" id="typeGrid"></div>
+
+      <button class="btn-ghost" id="syncFonts" type="button"
+              style="width:100%;margin-top:6px">
+        Apply name’s font to all
+      </button>
+    </section>
+
+    <!-- ==================== CUSTOM TEXT ==================== -->
+    <section class="group">
+      <h2>Custom Text</h2>
+      <div id="customList"></div>
+      <button class="btn-ghost" id="addCustomText" type="button" style="width:100%">
+        + Add text line
+      </button>
+      <p class="hint">Extra lines appear on the front or back. Each has its own font.</p>
+    </section>
+
+    <section class="group">
+      <h2>Appearance</h2>
+      <div class="colors">
+        <label class="color"><input type="color" data-color="accent"><span>Accent</span></label>
+        <label class="color"><input type="color" data-color="bg"><span>Background</span></label>
+        <label class="color"><input type="color" data-color="text"><span>Text</span></label>
+      </div>
+      <label class="check" style="margin-bottom:14px">
+        <input type="checkbox" id="autoContrast" checked><span>Auto text contrast</span>
+      </label>
+
+      <label class="field"><span>Layout</span>
+        <select data-bind="layout">
+          <option value="left">Left aligned</option>
+          <option value="center">Centered</option>
+          <option value="split">Split panel</option>
+        </select>
+      </label>
+
+      <label class="field"><span>Decoration</span>
+        <select data-bind="deco">
+          <option value="none">None</option>
+          <option value="corner">Corner</option>
+          <option value="bar">Side bar</option>
+          <option value="rings">Rings</option>
+          <option value="grid">Dot grid</option>
+          <option value="glow">Glow</option>
+          <option value="split">Split panel</option>
+          <option value="gradient">Gradient</option>
+        </select>
+      </label>
+
+      <label class="field"><span>Corner radius &nbsp;<b id="radiusVal">3.5</b></span>
+        <input type="range" data-bind="radius" min="0" max="8" step="0.5" value="3.5">
+      </label>
+    </section>
+
+    <section class="group">
+      <h2>Show / Hide</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-show="company" checked><span>Company</span></label>
+        <label class="check"><input type="checkbox" data-show="role" checked><span>Role</span></label>
+        <label class="check"><input type="checkbox" data-show="rule" checked><span>Divider</span></label>
+        <label class="check"><input type="checkbox" data-show="icons" checked><span>Icons</span></label>
+        <label class="check"><input type="checkbox" data-show="email" checked><span>Email</span></label>
+        <label class="check"><input type="checkbox" data-show="phone" checked><span>Phone</span></label>
+        <label class="check"><input type="checkbox" data-show="website" checked><span>Website</span></label>
+        <label class="check"><input type="checkbox" data-show="address" checked><span>Address</span></label>
+      </div>
+    </section>
+
+    <!-- ==================== PROJECT / SAVE ==================== -->
+    <section class="group">
+      <h2>Project</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn-ghost" id="saveNow" type="button" style="flex:1">Save now</button>
+        <button class="btn-ghost" id="restoreSaved" type="button" style="flex:1">Restore</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <label class="btn-file" style="flex:1">
+          Import JSON
+          <input type="file" accept="application/json,.json" id="importJson" hidden>
+        </label>
+        <button class="btn-ghost" id="exportJson" type="button" style="flex:1">Export JSON</button>
+      </div>
+      <button class="btn-ghost" id="clearSaved" type="button" style="width:100%">
+        Delete saved work
+      </button>
+      <p class="status" id="saveStatus" style="margin-top:10px"></p>
+      <p class="hint">
+        Work is saved automatically in this browser. Uploaded fonts are stored
+        in IndexedDB so they survive reloads.
+      </p>
+    </section>
+  </aside>
+
+  <!-- ==================== STAGE ==================== -->
+  <main class="stage">
+
+    <div class="stage-card">
+      <div class="card" id="card" title="Click to flip">
+
+        <div class="card-inner">
+
+          <!-- ---------- FRONT ---------- -->
+          <section class="face front">
+            <div class="deco"></div>
+            <div class="inner">
+              <header class="head">
+                <div class="mark" data-mark></div>
+                <div class="company" data-company></div>
+              </header>
+
+              <div class="identity">
+                <div class="name" data-name></div>
+                <div class="role" data-role></div>
+              </div>
+
+              <div class="custom-block" data-custom="front"></div>
+
+              <footer class="foot">
+                <div class="rule" data-rule></div>
+                <ul class="contact" data-contact></ul>
+              </footer>
+            </div>
+          </section>
+
+          <!-- ---------- BACK ---------- -->
+          <section class="face back">
+            <div class="deco"></div>
+            <div class="inner back-inner">
+              <div class="mark" data-mark></div>
+              <div class="company" data-company></div>
+              <div class="tagline" data-tagline></div>
+              <div class="custom-block" data-custom="back"></div>
+              <div class="back-url" data-backurl></div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <p class="flip-hint">Click the card to flip</p>
+
+    <div class="actions">
+      <button class="btn" id="flipBtn">Flip card</button>
+      <button class="btn" id="randomBtn">Randomize</button>
+      <button class="btn" id="resetBtn">Reset</button>
+      <button class="btn" id="vcardBtn">Download vCard</button>
+      <button class="btn primary" id="printBtn">Print / PDF</button>
+    </div>
+  </main>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+/* ============================================================
+   FONT LIBRARY
+   ============================================================ */
+const FONTS = {
+  sans:    'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  serif:   'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+  mono:    'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
+  rounded: 'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, sans-serif',
+  display: '"Avenir Next Condensed", "Arial Narrow", Impact, "Haettenschweiler", system-ui, sans-serif'
+};
+
+const FONT_LABELS = {
+  sans:'Sans', serif:'Serif', mono:'Mono', rounded:'Rounded', display:'Display'
+};
+
+const FONT_FIELDS = ['name','role','company','tagline','contact','url','mark'];
+
+const TYPE_LABELS = {
+  name:'Name', role:'Role', company:'Company', tagline:'Tagline',
+  contact:'Contact', url:'Website (back)', mark:'Initials badge'
+};
+
+const GENERIC_FALLBACK =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+/* ============================================================
+   INDEXEDDB (uploaded fonts persist across reloads)
+   ============================================================ */
+const DB_NAME = 'cardstudio-fonts';
+const DB_STORE = 'fonts';
+let dbPromise = null;
+
+function openDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((res, rej)=>{
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror  = () => rej(req.error);
+  });
+  return dbPromise;
+}
+
+async function idbPut(key, value){
+  const db = await openDB();
+  return new Promise((res, rej)=>{
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(value, key);
+    tx.oncomplete = () => res();
+    tx.onerror    = () => rej(tx.error);
+  });
+}
+
+async function idbAll(){
+  const db = await openDB();
+  return new Promise((res, rej)=>{
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const store = tx.objectStore(DB_STORE);
+    const out = [];
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (c){ out.push(c.value); c.continue(); }
+      else res(out);
+    };
+    req.onerror = () => rej(req.error);
+  });
+}
+
+async function idbClear(){
+  const db = await openDB();
+  return new Promise((res, rej)=>{
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).clear();
+    tx.oncomplete = () => res();
+    tx.onerror    = () => rej(tx.error);
+  });
+}
+
+/* ============================================================
+   UPLOADED FONT MANAGEMENT
+   ============================================================ */
+const uploadedFonts = new Map();  // family -> { family, buffer, weight, style }
+const uploadedFaces = new Map();  // family -> FontFace[]
+
+async function registerUploadedFont(rec){
+  const faces = [];
+  // Register both normal and bold so weight 700 text still uses the font
+  for (const weight of ['400','700']){
+    const face = new FontFace(rec.family, rec.buffer.slice(0), {
+      weight, style:'normal', display:'swap'
+    });
+    const loaded = await face.load();
+    document.fonts.add(loaded);
+    faces.push(loaded);
+  }
+  uploadedFaces.set(rec.family, faces);
+  uploadedFonts.set(rec.family, rec);
+}
+
+async function loadUploadedFontsFromIDB(){
+  try{
+    const recs = await idbAll();
+    for (const rec of recs){
+      try { await registerUploadedFont(rec); } catch(e){ /* skip */ }
+    }
+  } catch(e){ /* IndexedDB unavailable */ }
+  rebuildAllFontSelects();
+}
+
+async function handleFontUpload(file){
+  if (!file) return;
+
+  const buf = await file.arrayBuffer();
+  let family = file.name
+    .replace(/\.(ttf|otf|woff2?)$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim() || 'Uploaded Font';
+
+  // avoid collisions
+  const base = family;
+  let n = 2;
+  while (uploadedFonts.has(family)) family = base + ' ' + (n++);
+
+  const rec = { family, buffer: buf, weight:'400', style:'normal' };
+
+  try{
+    await registerUploadedFont(rec);
+    await idbPut(family, rec);
+    rebuildAllFontSelects();
+    setFontStatus(`Font “${family}” uploaded and ready.`, 'ok');
+  } catch(err){
+    setFontStatus('Could not load that font file. Try a .ttf, .otf or .woff2.', 'err');
+  }
+}
+
+/* ============================================================
+   LOCAL FONT ACCESS
+   ============================================================ */
+const localMap = new Map();
+const loadedFamilies = new Set();
+let localFamilies = [];
+
+const fontStatusEl = document.getElementById('fontStatus');
+function setFontStatus(msg, kind){
+  fontStatusEl.textContent = msg;
+  fontStatusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+async function ensureLocalFont(family){
+  if (loadedFamilies.has(family)) return;
+  loadedFamilies.add(family);
+
+  const faces = localMap.get(family) || [];
+  if (!faces.length) return;
+
+  await Promise.all(faces.slice(0, 10).map(async fd => {
+    try{
+      const blob = await fd.blob();
+      const weight = String(fd.weight || '400')
+        .replace(/normal/i,'400').replace(/bold/i,'700');
+      const face = new FontFace(family, blob, {
+        weight, style: fd.style || 'normal',
+        stretch: fd.stretch || 'normal', display:'swap'
+      });
+      await face.load();
+      document.fonts.add(face);
+    } catch(err){ /* skip unreadable face */ }
+  }));
+
+  render();
+}
+
+async function loadLocalFonts(){
+  if (!('queryLocalFonts' in window)){
+    setFontStatus(
+      'This browser does not expose local fonts. Use “Custom font family…” ' +
+      'or upload a font file instead.', 'err');
+    return;
+  }
+
+  setFontStatus('Requesting permission to read installed fonts…');
+
+  try{
+    const list = await window.queryLocalFonts();
+
+    localMap.clear();
+    loadedFamilies.clear();
+
+    list.forEach(fd => {
+      if (!localMap.has(fd.family)) localMap.set(fd.family, []);
+      localMap.get(fd.family).push(fd);
+    });
+
+    localFamilies = [...localMap.keys()].sort((a,b)=>a.localeCompare(b));
+    setFontStatus(`Found ${localFamilies.length} installed font families.`, 'ok');
+    rebuildAllFontSelects();
+  } catch(err){
+    setFontStatus(
+      'Local font access was blocked or is unavailable here. ' +
+      'Upload a font file or type a custom family name instead.', 'err');
+  }
+}
+
+/* ============================================================
+   PRESET MODELS (16)
+   ============================================================ */
+const PRESETS = [
+  { id:'midnight', label:'Midnight',
+    bg:'#10243A', text:'#F8FAFC', accent:'#0F766E',
+    layout:'left', deco:'corner', font:'sans', radius:3.5 },
+
+  { id:'paper', label:'Paper',
+    bg:'#F8FAFC', text:'#10243A', accent:'#0F766E',
+    layout:'left', deco:'bar', font:'sans', radius:3.5 },
+
+  { id:'tealbold', label:'Teal Bold',
+    bg:'#0F766E', text:'#F8FAFC', accent:'#10243A',
+    layout:'left', deco:'rings', font:'sans', radius:3.5 },
+
+  { id:'split', label:'Split Panel',
+    bg:'#10243A', text:'#F8FAFC', accent:'#0F766E',
+    layout:'split', deco:'split', font:'sans', radius:3.5 },
+
+  { id:'gradient', label:'Gradient',
+    bg:'#10243A', text:'#F8FAFC', accent:'#0F766E',
+    layout:'center', deco:'gradient', font:'sans', radius:3.5 },
+
+  { id:'editorial', label:'Editorial',
+    bg:'#F8FAFC', text:'#10243A', accent:'#0F766E',
+    layout:'left', deco:'none', font:'serif', radius:1 },
+
+  { id:'minimal', label:'Minimal',
+    bg:'#F8FAFC', text:'#10243A', accent:'#0F766E',
+    layout:'center', deco:'grid', font:'mono', radius:0 },
+
+  { id:'nightglow', label:'Night Glow',
+    bg:'#10243A', text:'#F8FAFC', accent:'#0F766E',
+    layout:'center', deco:'glow', font:'sans', radius:5 },
+
+  { id:'ledger', label:'Ledger',
+    bg:'#F8FAFC', text:'#10243A', accent:'#10243A',
+    layout:'left', deco:'bar', font:'serif',
+    fonts:{ name:'serif', company:'sans', contact:'sans' }, radius:1 },
+
+  { id:'signal', label:'Signal',
+    bg:'#0F766E', text:'#F8FAFC', accent:'#F8FAFC',
+    layout:'center', deco:'rings', font:'mono',
+    fonts:{ name:'display', role:'mono', contact:'mono' }, radius:3.5 },
+
+  { id:'column', label:'Column',
+    bg:'#F8FAFC', text:'#10243A', accent:'#0F766E',
+    layout:'split', deco:'split', font:'sans', radius:0 },
+
+  { id:'orbit', label:'Orbit',
+    bg:'#10243A', text:'#F8FAFC', accent:'#14B8A6',
+    layout:'center', deco:'rings', font:'rounded',
+    fonts:{ name:'sans', role:'rounded' }, radius:8 },
+
+  { id:'swiss', label:'Swiss',
+    bg:'#F8FAFC', text:'#10243A', accent:'#0F766E',
+    layout:'left', deco:'grid', font:'sans',
+    fonts:{ name:'display', company:'mono' }, radius:0 },
+
+  { id:'aurora', label:'Aurora',
+    bg:'#10243A', text:'#F8FAFC', accent:'#0F766E',
+    layout:'left', deco:'glow', font:'serif',
+    fonts:{ name:'serif', contact:'sans' }, radius:5 },
+
+  { id:'poster', label:'Poster',
+    bg:'#0F766E', text:'#F8FAFC', accent:'#F8FAFC',
+    layout:'left', deco:'corner', font:'display',
+    fonts:{ contact:'sans', company:'mono' }, radius:1 },
+
+  { id:'terminal', label:'Terminal',
+    bg:'#10243A', text:'#F8FAFC', accent:'#14B8A6',
+    layout:'left', deco:'bar', font:'mono', radius:0 }
+];
+
+const ICONS = {
+  mail:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="m3 6 7 4.5L17 6"/></svg>',
+  phone:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 3h2.6l1.3 3.3-1.7 1a10.5 10.5 0 0 0 5.3 5.3l1-1.7L17 12.2v2.6a1.2 1.2 0 0 1-1.3 1.2A13.5 13.5 0 0 1 4 5.3 1.2 1.2 0 0 1 5.2 3Z"/></svg>',
+  globe:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2.2 2 11.8 0 14M10 3c-2 2.2-2 11.8 0 14"/></svg>',
+  pin:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17.5s5.5-5 5.5-9a5.5 5.5 0 1 0-11 0c0 4 5.5 9 5.5 9Z"/><circle cx="10" cy="8.5" r="2"/></svg>'
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const DEFAULT_STATE = {
+  name:'Adnan Rahman',
+  role:'Creative Director',
+  company:'Acme Studio',
+  tagline:'Design that ships.',
+  email:'adnan@acme.studio',
+  phone:'+880 1712 345 678',
+  website:'acme.studio',
+  address:'Level 4, Banani, Dhaka',
+  initials:'AR',
+  logo:null,
+  preset:'midnight',
+  bg:'#10243A',
+  text:'#F8FAFC',
+  accent:'#0F766E',
+  layout:'left',
+  deco:'corner',
+  radius:3.5,
+  fonts:{ name:'sans', role:'sans', company:'sans', tagline:'sans',
+          contact:'sans', url:'sans', mark:'sans' },
+  customTexts: [],
+  autoContrast:true,
+  show:{ company:true, role:true, rule:true, icons:true,
+         email:true, phone:true, website:true, address:true }
+};
+
+let state = structuredClone(DEFAULT_STATE);
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function hexToRgb(hex){
+  let h = hex.replace('#','');
+  if(h.length === 3) h = h.split('').map(c=>c+c).join('');
+  return {
+    r: parseInt(h.slice(0,2),16),
+    g: parseInt(h.slice(2,4),16),
+    b: parseInt(h.slice(4,6),16)
+  };
+}
+function luminance(hex){
+  const {r,g,b} = hexToRgb(hex);
+  const f = c => { c /= 255; return c <= 0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); };
+  return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b);
+}
+function contrastOn(hex){
+  return luminance(hex) > 0.45 ? '#10243A' : '#F8FAFC';
+}
+function initialsFrom(name){
+  return name.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || 'A';
+}
+function newId(){
+  return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+/** All font keys in use (fixed fields + custom text lines). */
+function allFontKeys(){
+  return FONT_FIELDS.concat(state.customTexts.map(c => 'ct-' + c.id));
+}
+
+/** Resolve a stored font value into a CSS font-family stack. */
+function fontStack(value){
+  if (!value) return FONTS.sans;
+  if (FONTS[value]) return FONTS[value];
+
+  if (value.startsWith('local:')){
+    const family = value.slice(6);
+    ensureLocalFont(family);
+    return `"${family}", ${GENERIC_FALLBACK}`;
+  }
+  if (value.startsWith('upload:')){
+    const family = value.slice(7);
+    return `"${family}", ${GENERIC_FALLBACK}`;
+  }
+  if (value.startsWith('custom:')){
+    const raw = value.slice(7).trim();
+    if (!raw) return FONTS.sans;
+    return raw.includes(',') ? raw : `"${raw}", ${GENERIC_FALLBACK}`;
+  }
+  return FONTS.sans;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const card = document.getElementById('card');
+
+function render(){
+  const s = state;
+
+  /* --- CSS variables --- */
+  card.style.setProperty('--bg', s.bg);
+  card.style.setProperty('--text', s.text);
+  card.style.setProperty('--accent', s.accent);
+  card.style.setProperty('--on-accent', contrastOn(s.accent));
+  card.style.setProperty('--radius', s.radius + 'cqw');
+
+  /* --- every font key, including custom text lines --- */
+  Object.keys(s.fonts).forEach(k=>{
+    card.style.setProperty('--font-' + k, fontStack(s.fonts[k]));
+  });
+
+  /* --- layout classes --- */
+  card.classList.toggle('layout-center', s.layout === 'center');
+  card.classList.toggle('layout-split',  s.layout === 'split');
+
+  /* --- decorations --- */
+  document.querySelectorAll('#card .deco').forEach(d=>{
+    d.className = 'deco ' + s.deco;
+  });
+
+  /* --- icons toggle --- */
+  document.querySelectorAll('#card .face').forEach(f=>{
+    f.classList.toggle('no-icons', !s.show.icons);
+  });
+
+  /* --- text --- */
+  document.querySelectorAll('#card [data-name]').forEach(el=>{
+    el.textContent = s.name;
+  });
+  document.querySelectorAll('#card [data-role]').forEach(el=>{
+    el.textContent = s.role;
+    el.style.display = (s.show.role && s.role) ? '' : 'none';
+  });
+  document.querySelectorAll('#card [data-company]').forEach(el=>{
+    el.textContent = s.company;
+    el.style.display = (s.show.company && s.company) ? '' : 'none';
+  });
+  document.querySelectorAll('#card [data-tagline]').forEach(el=>{
+    el.textContent = s.tagline;
+    el.style.display = s.tagline ? '' : 'none';
+  });
+  document.querySelectorAll('#card [data-backurl]').forEach(el=>{
+    el.textContent = s.website;
+    el.style.display = (s.show.website && s.website) ? '' : 'none';
+  });
+  document.querySelectorAll('#card [data-rule]').forEach(el=>{
+    el.style.display = s.show.rule ? '' : 'none';
+  });
+
+  /* --- mark / logo --- */
+  document.querySelectorAll('#card [data-mark]').forEach(el=>{
+    el.innerHTML = '';
+    if (s.logo){
+      const img = document.createElement('img');
+      img.src = s.logo;
+      img.alt = '';
+      el.appendChild(img);
+    } else {
+      el.textContent = (s.initials || initialsFrom(s.name)).toUpperCase().slice(0,3);
+    }
+  });
+
+  /* --- contact list --- */
+  const items = [];
+  if (s.show.email   && s.email)   items.push(['mail',  s.email]);
+  if (s.show.phone   && s.phone)   items.push(['phone', s.phone]);
+  if (s.show.website && s.website) items.push(['globe', s.website]);
+  if (s.show.address && s.address) items.push(['pin',   s.address]);
+
+  const ul = card.querySelector('.front .contact');
+  ul.innerHTML = '';
+  items.forEach(([key, text])=>{
+    const li = document.createElement('li');
+    li.innerHTML = ICONS[key];
+    const span = document.createElement('span');
+    span.textContent = text;
+    li.appendChild(span);
+    ul.appendChild(li);
+  });
+
+  /* --- custom text lines --- */
+  renderCustomTexts();
+
+  scheduleSave();
+}
+
+function renderCustomTexts(){
+  ['front','back'].forEach(place=>{
+    const host = card.querySelector(`[data-custom="${place}"]`);
+    if (!host) return;
+    host.innerHTML = '';
+
+    state.customTexts
+      .filter(c => c.placement === place)
+      .forEach(c=>{
+        const el = document.createElement('div');
+        el.className = 'ctext';
+        el.textContent = c.text;
+        el.style.fontFamily = `var(--font-ct-${c.id})`;
+        host.appendChild(el);
+      });
+  });
+}
+
+/* ============================================================
+   PRESET THUMBS
+   ============================================================ */
+const thumbsWrap = document.getElementById('thumbs');
+
+function buildThumbs(){
+  thumbsWrap.innerHTML = '';
+  PRESETS.forEach(p=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'thumb';
+    btn.dataset.preset = p.id;
+    btn.innerHTML = `
+      <div class="thumb-card layout-${p.layout}"
+           style="--bg:${p.bg};--text:${p.text};--accent:${p.accent}">
+        <div class="deco ${p.deco}"></div>
+        <div class="t-mark"></div>
+        <div class="t-lines"><i></i><i></i></div>
+      </div>
+      <span>${p.label}</span>`;
+    btn.addEventListener('click', ()=> applyPreset(p.id));
+    thumbsWrap.appendChild(btn);
+  });
+}
+
+function highlightThumbs(){
+  thumbsWrap.querySelectorAll('.thumb').forEach(t=>{
+    t.classList.toggle('active', t.dataset.preset === state.preset);
+  });
+}
+
+/* ============================================================
+   PRESET APPLICATION
+   ============================================================ */
+function applyPreset(id){
+  const p = PRESETS.find(x=>x.id === id);
+  if(!p) return;
+
+  state.preset = id;
+  state.bg     = p.bg;
+  state.text   = p.text;
+  state.accent = p.accent;
+  state.layout = p.layout;
+  state.deco   = p.deco;
+  state.radius = p.radius;
+
+  const base = p.font || 'sans';
+  allFontKeys().forEach(k=>{
+    const override = p.fonts && p.fonts[k];
+    state.fonts[k] = override || base;
+  });
+
+  syncInputs();
+  render();
+  highlightThumbs();
+}
+
+/* ============================================================
+   FONT CONTROL: building selects
+   ============================================================ */
+const fontFilterEl = document.getElementById('fontFilter');
+
+function createFontControl(key){
+  const wrap = document.createElement('div');
+  wrap.className = 'font-control';
+
+  const sel = document.createElement('select');
+  sel.dataset.font = key;
+
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'font-custom';
+  inp.dataset.fontCustom = key;
+  inp.placeholder = 'e.g. Inter, sans-serif';
+  inp.hidden = true;
+
+  sel.addEventListener('change', ()=> onFontSelectChange(sel));
+  inp.addEventListener('input', ()=> onFontCustomInput(inp));
+
+  wrap.append(sel, inp);
+  return wrap;
+}
+
+function rebuildFontSelect(sel){
+  const key = sel.dataset.font;
+  const current = state.fonts[key] || 'sans';
+  const filter = (fontFilterEl.value || '').trim().toLowerCase();
+
+  const installed = localFamilies.filter(f =>
+    !filter || f.toLowerCase().includes(filter));
+  const uploaded = [...uploadedFonts.keys()].filter(f =>
+    !filter || f.toLowerCase().includes(filter));
+
+  sel.innerHTML = '';
+
+  /* 1. Bundled */
+  const gB = document.createElement('optgroup');
+  gB.label = 'Bundled';
+  Object.keys(FONTS).forEach(k=>{
+    const o = document.createElement('option');
+    o.value = k; o.textContent = FONT_LABELS[k];
+    gB.appendChild(o);
+  });
+  sel.appendChild(gB);
+
+  /* 2. Installed from OS */
+  if (installed.length){
+    const gI = document.createElement('optgroup');
+    gI.label = `Installed (${installed.length})`;
+    installed.forEach(fam=>{
+      const o = document.createElement('option');
+      o.value = 'local:' + fam;
+      o.textContent = fam;
+      o.style.fontFamily = `"${fam}"`;
+      gI.appendChild(o);
+    });
+    sel.appendChild(gI);
+  }
+
+  /* 3. Uploaded by the user */
+  if (uploaded.length){
+    const gU = document.createElement('optgroup');
+    gU.label = `Uploaded (${uploaded.length})`;
+    uploaded.forEach(fam=>{
+      const o = document.createElement('option');
+      o.value = 'upload:' + fam;
+      o.textContent = fam;
+      o.style.fontFamily = `"${fam}"`;
+      gU.appendChild(o);
+    });
+    sel.appendChild(gU);
+  }
+
+  /* 4. Other — preserve stale values + escape hatch */
+  const gO = document.createElement('optgroup');
+  gO.label = 'Other';
+
+  const known = new Set([...sel.options].map(o => o.value));
+  const isCustom = current.startsWith('custom:');
+
+  if (!isCustom && !known.has(current)){
+    const o = document.createElement('option');
+    o.value = current;
+    o.textContent =
+      (current.startsWith('local:')  ? current.slice(6)
+     : current.startsWith('upload:') ? current.slice(7)
+     : current) + '  (current)';
+    gO.appendChild(o);
+  }
+
+  const oc = document.createElement('option');
+  oc.value = '__custom__';
+  oc.textContent = 'Custom font family…';
+  gO.appendChild(oc);
+
+  sel.appendChild(gO);
+
+  /* 5. Restore selection */
+  if (isCustom) sel.value = '__custom__';
+  else {
+    sel.value = current;
+    if (sel.selectedIndex < 0) sel.value = 'sans';
+  }
+
+  syncCustomInput(key);
+}
+
+function rebuildAllFontSelects(){
+  document.querySelectorAll('[data-font]').forEach(rebuildFontSelect);
+}
+
+function syncCustomInput(key){
+  const sel = document.querySelector(`[data-font="${key}"]`);
+  const inp = document.querySelector(`[data-font-custom="${key}"]`);
+  if (!sel || !inp) return;
+
+  const isCustom = sel.value === '__custom__';
+  inp.hidden = !isCustom;
+
+  if (isCustom){
+    const cur = state.fonts[key] || '';
+    inp.value = cur.startsWith('custom:') ? cur.slice(7) : '';
+  }
+}
+
+/* ============================================================
+   FONT CONTROL: events
+   ============================================================ */
+function onFontSelectChange(sel){
+  const key = sel.dataset.font;
+
+  if (sel.value === '__custom__'){
+    const prev = state.fonts[key] || '';
+    state.fonts[key] = 'custom:' + (prev.startsWith('custom:') ? prev.slice(7) : '');
+    syncCustomInput(key);
+    const inp = document.querySelector(`[data-font-custom="${key}"]`);
+    if (inp) inp.focus();
+  } else {
+    state.fonts[key] = sel.value;
+    syncCustomInput(key);
+  }
+
+  state.preset = null;
+  highlightThumbs();
+  render();
+}
+
+function onFontCustomInput(inp){
+  const key = inp.dataset.fontCustom;
+  state.fonts[key] = 'custom:' + inp.value.trim();
+  state.preset = null;
+  highlightThumbs();
+  render();
+}
+
+/* ============================================================
+   TYPOGRAPHY SECTION BUILD
+   ============================================================ */
+const typeGrid = document.getElementById('typeGrid');
+
+function buildTypeGrid(){
+  typeGrid.innerHTML = '';
+  FONT_FIELDS.forEach(k=>{
+    const field = document.createElement('div');
+    field.className = 'field';
+    const span = document.createElement('span');
+    span.textContent = TYPE_LABELS[k];
+    field.append(span, createFontControl(k));
+    typeGrid.appendChild(field);
+  });
+}
+
+/* ============================================================
+   CUSTOM TEXT PANEL
+   ============================================================ */
+const customListEl = document.getElementById('customList');
+
+function renderCustomPanel(){
+  customListEl.innerHTML = '';
+
+  if (!state.customTexts.length){
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.style.margin = '0 0 10px';
+    p.textContent = 'No custom text yet.';
+    customListEl.appendChild(p);
+    return;
+  }
+
+  state.customTexts.forEach(ct=>{
+    const row = document.createElement('div');
+    row.className = 'ct-row';
+
+    /* --- text input --- */
+    const textInp = document.createElement('input');
+    textInp.type = 'text';
+    textInp.value = ct.text;
+    textInp.placeholder = 'Text on card';
+    textInp.addEventListener('input', ()=>{
+      ct.text = textInp.value;
+      render();
+    });
+
+    /* --- controls row --- */
+    const controls = document.createElement('div');
+    controls.className = 'ct-controls';
+
+    const fontCtl = createFontControl('ct-' + ct.id);
+    controls.appendChild(fontCtl);
+
+    const placeSel = document.createElement('select');
+    [['front','Front'], ['back','Back']].forEach(([v,l])=>{
+      const o = document.createElement('option');
+      o.value = v; o.textContent = l;
+      placeSel.appendChild(o);
+    });
+    placeSel.value = ct.placement;
+    placeSel.addEventListener('change', ()=>{
+      ct.placement = placeSel.value;
+      render();
+    });
+    controls.appendChild(placeSel);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'ct-del';
+    del.textContent = '×';
+    del.title = 'Remove line';
+    del.addEventListener('click', ()=> removeCustomText(ct.id));
+    controls.appendChild(del);
+
+    row.append(textInp, controls);
+    customListEl.appendChild(row);
+  });
+
+  rebuildAllFontSelects();
+}
+
+function addCustomText(){
+  const id = newId();
+  state.customTexts.push({ id, text:'Custom line', placement:'front' });
+  state.fonts['ct-' + id] = 'sans';
+  renderCustomPanel();
+  render();
+}
+
+function removeCustomText(id){
+  state.customTexts = state.customTexts.filter(c => c.id !== id);
+  delete state.fonts['ct-' + id];
+  renderCustomPanel();
+  render();
+}
+
+/* ============================================================
+   SYNC INPUTS ↔ STATE
+   ============================================================ */
+function syncInputs(){
+  document.querySelectorAll('[data-bind]').forEach(el=>{
+    const k = el.dataset.bind;
+    if (k in state) el.value = state[k];
+  });
+  document.querySelectorAll('[data-color]').forEach(el=>{
+    el.value = state[el.dataset.color];
+  });
+  document.querySelectorAll('[data-show]').forEach(el=>{
+    el.checked = !!state.show[el.dataset.show];
+  });
+  document.getElementById('autoContrast').checked = state.autoContrast;
+  document.getElementById('radiusVal').textContent = state.radius;
+
+  rebuildAllFontSelects();
+}
+
+/* ============================================================
+   SAVE / RESTORE
+   ============================================================ */
+const SAVE_KEY = 'cardstudio:v3';
+const saveStatusEl = document.getElementById('saveStatus');
+let saveTimer = null;
+
+function setSaveStatus(msg, kind){
+  saveStatusEl.textContent = msg;
+  saveStatusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 450);
+}
+
+function saveNow(){
+  clearTimeout(saveTimer);
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    setSaveStatus('Saved ' + new Date().toLocaleTimeString(), 'ok');
+  } catch(err){
+    setSaveStatus(
+      'Could not save — browser storage is full. Export JSON instead.', 'err');
+  }
+}
+
+function applyState(data){
+  if (!data || typeof data !== 'object') return false;
+
+  const base = structuredClone(DEFAULT_STATE);
+  state = Object.assign(base, data);
+
+  state.fonts = Object.assign(structuredClone(DEFAULT_STATE.fonts), data.fonts || {});
+  state.show  = Object.assign(structuredClone(DEFAULT_STATE.show),  data.show  || {});
+
+  /* sanitize custom text lines */
+  const raw = Array.isArray(state.customTexts) ? state.customTexts : [];
+  state.customTexts = raw
+    .filter(c => c && typeof c === 'object')
+    .map(c => ({
+      id: String(c.id || newId()),
+      text: String(c.text == null ? '' : c.text),
+      placement: c.placement === 'back' ? 'back' : 'front'
+    }));
+
+  /* make sure every custom line has a font key */
+  state.customTexts.forEach(c=>{
+    if (!state.fonts['ct-' + c.id]) state.fonts['ct-' + c.id] = 'sans';
+  });
+
+  /* clamp numeric values */
+  state.radius = Number.isFinite(+state.radius)
+    ? Math.min(8, Math.max(0, +state.radius)) : 3.5;
+
+  return true;
+}
+
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    return applyState(data);
+  } catch(err){
+    return false;
+  }
+}
+
+function refreshAll(){
+  renderCustomPanel();
+  syncInputs();
+  render();
+  highlightThumbs();
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+/* Content bindings */
+document.querySelectorAll('[data-bind]').forEach(el=>{
+  const handler = ()=>{
+    const k = el.dataset.bind;
+    state[k] = (el.type === 'range') ? parseFloat(el.value) : el.value;
+
+    if (k === 'radius')
+      document.getElementById('radiusVal').textContent = state.radius;
+
+    if (['layout','deco'].includes(k)) state.preset = null;
+    highlightThumbs();
+    render();
+  };
+  el.addEventListener('input', handler);
+  el.addEventListener('change', handler);
+});
+
+/* Colors */
+document.querySelectorAll('[data-color]').forEach(el=>{
+  el.addEventListener('input', ()=>{
+    const k = el.dataset.color;
+    state[k] = el.value;
+
+    if (k === 'bg' && state.autoContrast){
+      state.text = contrastOn(state.bg);
+      document.querySelector('[data-color="text"]').value = state.text;
+    }
+    state.preset = null;
+    highlightThumbs();
+    render();
+  });
+});
+
+/* Auto contrast */
+document.getElementById('autoContrast').addEventListener('change', e=>{
+  state.autoContrast = e.target.checked;
+  if (state.autoContrast){
+    state.text = contrastOn(state.bg);
+    document.querySelector('[data-color="text"]').value = state.text;
+    render();
+  }
+});
+
+/* Show / hide */
+document.querySelectorAll('[data-show]').forEach(el=>{
+  el.addEventListener('change', ()=>{
+    state.show[el.dataset.show] = el.checked;
+    render();
+  });
+});
+
+/* Logo */
+document.getElementById('logoInput').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.logo = ev.target.result;
+    render();
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById('logoClear').addEventListener('click', ()=>{
+  state.logo = null;
+  document.getElementById('logoInput').value = '';
+  render();
+});
+
+/* Fonts: local access */
+document.getElementById('loadFonts').addEventListener('click', loadLocalFonts);
+fontFilterEl.addEventListener('input', rebuildAllFontSelects);
+
+/* Fonts: upload */
+document.getElementById('fontFile').addEventListener('change', async e=>{
+  const file = e.target.files[0];
+  if (file) await handleFontUpload(file);
+  e.target.value = '';
+});
+
+document.getElementById('clearUploads').addEventListener('click', async ()=>{
+  uploadedFaces.forEach(faces => faces.forEach(f => document.fonts.delete(f)));
+  uploadedFaces.clear();
+  uploadedFonts.clear();
+
+  try { await idbClear(); } catch(e){}
+
+  rebuildAllFontSelects();
+  setFontStatus('Uploaded fonts removed.', 'ok');
+});
+
+/* Fonts: sync all to name's font */
+document.getElementById('syncFonts').addEventListener('click', ()=>{
+  const f = state.fonts.name;
+  allFontKeys().forEach(k=>{ state.fonts[k] = f; });
+  syncInputs();
+  render();
+});
+
+/* Custom text */
+document.getElementById('addCustomText').addEventListener('click', addCustomText);
+
+/* Flip */
+function flip(){ card.classList.toggle('flipped'); }
+card.addEventListener('click', flip);
+document.getElementById('flipBtn').addEventListener('click', flip);
+
+/* Randomize */
+document.getElementById('randomBtn').addEventListener('click', ()=>{
+  const p = PRESETS[Math.floor(Math.random()*PRESETS.length)];
+  applyPreset(p.id);
+
+  const r = Math.round(Math.random()*10)/2;
+  state.radius = r;
+  document.querySelector('[data-bind="radius"]').value = r;
+  document.getElementById('radiusVal').textContent = r;
+  render();
+});
+
+/* Reset */
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  state = structuredClone(DEFAULT_STATE);
+  card.classList.remove('flipped');
+  refreshAll();
+});
+
+/* Save / restore / export / import */
+document.getElementById('saveNow').addEventListener('click', saveNow);
+
+document.getElementById('restoreSaved').addEventListener('click', ()=>{
+  if (loadSaved()){
+    refreshAll();
+    setSaveStatus('Restored from browser storage.', 'ok');
+  } else {
+    setSaveStatus('No saved work found in this browser.', 'err');
+  }
+});
+
+document.getElementById('clearSaved').addEventListener('click', ()=>{
+  try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+  setSaveStatus('Saved work deleted.', 'ok');
+});
+
+document.getElementById('exportJson').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)],
+                        { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (state.name || 'card').replace(/\s+/g,'-').toLowerCase() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setSaveStatus('Project JSON exported.', 'ok');
+});
+
+document.getElementById('importJson').addEventListener('change', async e=>{
+  const file = e.target.files[0];
+  if (!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    if (applyState(data)){
+      refreshAll();
+      setSaveStatus('Project imported.', 'ok');
+    } else {
+      setSaveStatus('That JSON file could not be read.', 'err');
+    }
+  } catch(err){
+    setSaveStatus('Invalid JSON file.', 'err');
+  }
+  e.target.value = '';
+});
+
+/* Flush the debounced save when leaving the page */
+window.addEventListener('beforeunload', ()=>{
+  clearTimeout(saveTimer);
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch(e){}
+});
+
+/* ============================================================
+   VCARD EXPORT
+   ============================================================ */
+document.getElementById('vcardBtn').addEventListener('click', ()=>{
+  const s = state;
+  const parts = s.name.trim().split(/\s+/);
+  const last  = parts.length > 1 ? parts.pop() : '';
+  const first = parts.join(' ');
+
+  const lines = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `N:${last};${first};;;`,
+    `FN:${s.name}`,
+    s.company ? `ORG:${s.company}` : '',
+    s.role    ? `TITLE:${s.role}` : '',
+    s.phone   ? `TEL;TYPE=WORK,VOICE:${s.phone}` : '',
+    s.email   ? `EMAIL;TYPE=WORK:${s.email}` : '',
+    s.website ? `URL:https://${s.website.replace(/^https?:\/\//,'')}` : '',
+    s.address ? `ADR;TYPE=WORK:;;${s.address};;;;` : '',
+    s.tagline ? `NOTE:${s.tagline}` : '',
+    'END:VCARD'
+  ].filter(Boolean);
+
+  const blob = new Blob([lines.join('\r\n')], {type:'text/vcard;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (s.name || 'contact').replace(/\s+/g,'-').toLowerCase() + '.vcf';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ============================================================
+   PRINT / PDF EXPORT
+   ============================================================ */
+function buildPrintArea(){
+  const area = document.getElementById('printArea');
+  area.innerHTML = '';
+
+  ['front','back'].forEach(side=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'print-card ' + card.className;
+    wrap.style.cssText = card.style.cssText;
+
+    const clone = card.querySelector('.face.' + side).cloneNode(true);
+    clone.style.transform = 'none';
+    wrap.appendChild(clone);
+    area.appendChild(wrap);
+  });
+}
+
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  buildPrintArea();
+  window.print();
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(async function boot(){
+  buildThumbs();
+  buildTypeGrid();
+
+  /* Restore uploaded fonts first so selects + rendering know about them */
+  await loadUploadedFontsFromIDB();
+
+  /* Restore unfinished work */
+  const restored = loadSaved();
+
+  refreshAll();
+
+  if (restored) setSaveStatus('Restored previous work.', 'ok');
+
+  if (!('queryLocalFonts' in window)){
+    setFontStatus(
+      'Local font access is not available in this browser. ' +
+      'Upload a font file or type a custom family name instead.', 'err');
+  }
+})();
+</script>
+</body>
+</html>

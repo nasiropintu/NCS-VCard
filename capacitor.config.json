@@ -1,0 +1,6 @@
+{
+  "appId": "com.visitingcardstudio.editor",
+  "appName": "Visiting Card Studio",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
